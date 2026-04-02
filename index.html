@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Shop Manager + Profit Tracker</title>
+    <style>
+        :root { --primary: #2563eb; --success: #16a34a; --danger: #dc2626; --dark: #0f172a; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f1f5f9; color: var(--dark); margin: 0; padding: 15px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h4 { margin: 0; font-size: 12px; color: #64748b; text-transform: uppercase; }
+        .stat-card p { margin: 5px 0 0; font-size: 20px; font-weight: bold; color: var(--primary); }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-top: 10px; }
+        .btn-blue { background: var(--primary); color: white; }
+        .btn-green { background: var(--success); color: white; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; font-size: 12px; color: #64748b; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
+        td { padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2 style="text-align: center;">🇰🇪 Shop Manager Pro</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h4>Total Sales</h4>
+            <p id="totalSales">Ksh 0</p>
+        </div>
+        <div class="stat-card">
+            <h4>Total Profit</h4>
+            <p id="totalProfit" style="color: var(--success);">Ksh 0</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>➕ Add Stock</h3>
+        <input type="text" id="pName" placeholder="Item Name">
+        <input type="number" id="pBuyPrice" placeholder="Buying Price (Ksh)">
+        <input type="number" id="pQty" placeholder="Quantity">
+        <button class="btn-blue" onclick="addStock()">Add to Shelves</button>
+    </div>
+
+    <div class="card">
+        <h3>💸 Make a Sale</h3>
+        <select id="saleItemSelect">
+            <option value="">Select Item to Sell...</option>
+        </select>
+        <input type="number" id="pSellPrice" placeholder="Selling Price (Ksh)">
+        <button class="btn-green" onclick="makeSale()">Confirm Sale</button>
+    </div>
+
+    <div class="card">
+        <h3>📦 Current Inventory</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Buy Price</th>
+                    <th>Qty</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+        </table>
+    </div>
+
+<script>
+    // Data Persistence
+    let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+    let dailyStats = JSON.parse(localStorage.getItem('dailyStats')) || { sales: 0, profit: 0 };
+
+    function updateUI() {
+        // Update Stats
+        document.getElementById('totalSales').innerText = `Ksh ${dailyStats.sales}`;
+        document.getElementById('totalProfit').innerText = `Ksh ${dailyStats.profit}`;
+
+        // Update Table
+        const body = document.getElementById('inventoryBody');
+        const select = document.getElementById('saleItemSelect');
+        body.innerHTML = '';
+        select.innerHTML = '<option value="">Select Item to Sell...</option>';
+
+        inventory.forEach((item, index) => {
+            body.innerHTML += `<tr><td>${item.name}</td><td>${item.buyPrice}/-</td><td>${item.qty}</td></tr>`;
+            select.innerHTML += `<option value="${index}">${item.name} (${item.qty} left)</option>`;
+        });
+
+        // Save to Phone Memory
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        localStorage.setItem('dailyStats', JSON.stringify(dailyStats));
+    }
+
+    function addStock() {
+        const name = document.getElementById('pName').value;
+        const buyPrice = parseInt(document.getElementById('pBuyPrice').value);
+        const qty = parseInt(document.getElementById('pQty').value);
+
+        if(!name || !buyPrice || !qty) return alert("Fill all fields");
+
+        inventory.push({ name, buyPrice, qty });
+        updateUI();
+        document.getElementById('pName').value = '';
+    }
+
+    function makeSale() {
+        const index = document.getElementById('saleItemSelect').value;
+        const sellPrice = parseInt(document.getElementById('pSellPrice').value);
+
+        if(index === "" || !sellPrice) return alert("Select item and enter price");
+
+        const item = inventory[index];
+        if(item.qty <= 0) return alert("Out of stock!");
+
+        // Calculation Logic
+        const profit = sellPrice - item.buyPrice;
+        dailyStats.sales += sellPrice;
+        dailyStats.profit += profit;
+
+        item.qty -= 1; // Reduce stock by 1
+        
+        updateUI();
+        alert(`Sale confirmed! Profit: Ksh ${profit}`);
+    }
+
+    updateUI(); // Initialize
+</script>
+</body>
+</html>
+<style>
+    /* New styles for the Reset Section */
+    .danger-zone { margin-top: 40px; padding: 15px; border: 2px dashed #f87171; border-radius: 12px; background: #fef2f2; }
+    .btn-red { background: var(--danger); color: white; margin-top: 10px; }
+    .btn-outline { background: transparent; border: 1px solid #64748b; color: #64748b; font-size: 12px; padding: 8px; }
+</style>
+
+<div class="danger-zone">
+    <h3 style="color: var(--danger); margin-top: 0;">⚠️ Danger Zone</h3>
+    <p style="font-size: 12px; color: #7f8c8d;">Use these to clear your data. Warning: This cannot be undone!</p>
+    
+    <button class="btn-outline" onclick="resetStats()">Reset Daily Profit & Sales</button>
+    <button class="btn-red" onclick="fullReset()">🗑️ Wipe All Inventory Data</button>
+</div>
+
+<script>
+    // [Keep all previous JavaScript variables and updateUI function]
+
+    function resetStats() {
+        if (confirm("Are you sure you want to clear today's Sales and Profit to 0?")) {
+            dailyStats = { sales: 0, profit: 0 };
+            updateUI();
+        }
+    }
+
+    function fullReset() {
+        // Double confirmation for safety
+        const check = confirm("This will DELETE all your products and quantities. Are you 100% sure?");
+        if (check) {
+            const secondCheck = prompt("Type 'DELETE' to confirm:");
+            if (secondCheck === "DELETE") {
+                inventory = [];
+                dailyStats = { sales: 0, profit: 0 };
+                localStorage.clear(); // Wipes the phone's memory for this app
+                updateUI();
+                alert("All data has been wiped.");
+            }
+        }
+    }
+
+    // [Keep the rest of the script the same]
+</script>
+// --- ADMIN SETTINGS ---
+const ADMIN_PIN = "1234"; // You can change this to any 4-digit code
+
+function resetStats() {
+    const pinEntry = prompt("Enter Manager PIN to reset daily stats:");
+    
+    if (pinEntry === ADMIN_PIN) {
+        if (confirm("Clear today's Sales and Profit to 0?")) {
+            dailyStats = { sales: 0, profit: 0 };
+            updateUI();
+            alert("Daily stats cleared successfully.");
+        }
+    } else {
+        alert("❌ Incorrect PIN. Access Denied.");
+    }
+}
+
+function fullReset() {
+    const pinEntry = prompt("ENTER ADMIN PIN TO WIPE ALL DATA:");
+    
+    if (pinEntry === ADMIN_PIN) {
+        const check = confirm("This will DELETE ALL PRODUCTS. Are you 100% sure?");
+        if (check) {
+            // Final safety word to prevent accidental clicks
+            const safetyWord = prompt("Type 'PERMANENT' to confirm total wipe:");
+            if (safetyWord === "PERMANENT") {
+                inventory = [];
+                dailyStats = { sales: 0, profit: 0 };
+                localStorage.clear();
+                updateUI();
+                alert("System fully reset.");
+            }
+        }
+    } else {
+        alert("❌ Unauthorized access. Action blocked.");
+    }
+}
